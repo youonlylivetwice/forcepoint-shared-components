@@ -1,4 +1,9 @@
-import { AnchorHTMLAttributes, ElementType, ReactNode } from 'react';
+import {
+  AnchorHTMLAttributes,
+  ComponentPropsWithoutRef,
+  ElementType,
+  ReactNode,
+} from 'react';
 import { cn } from '../../../utils/tailwind-merge';
 
 export type LinkColorProps =
@@ -11,16 +16,25 @@ export type LinkColorProps =
   | 'inherit'
   | 'grey';
 
-export type LinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & {
+type LinkOwnProps<C extends ElementType> = {
   animated?: boolean;
   color?: LinkColorProps;
-  component?: ElementType;
+  component?: C | ElementType;
   disabled?: boolean;
   endIcon?: ReactNode;
   size?: 'small' | 'large';
   startIcon?: ReactNode;
   underline?: 'none' | 'hover' | 'always';
 };
+
+export type LinkProps<C extends ElementType = 'a'> = LinkOwnProps<C> &
+  AnchorHTMLAttributes<HTMLAnchorElement> &
+  Partial<
+    Omit<
+      ComponentPropsWithoutRef<C>,
+      keyof LinkOwnProps<C> | keyof AnchorHTMLAttributes<HTMLAnchorElement>
+    >
+  >;
 
 const colorLinkSchema: { [key in LinkColorProps]: string } = {
   black: 'text-black hover:text-blue',
@@ -38,10 +52,10 @@ const sizeLinkSchema = {
   small: 'text-h5',
 };
 
-export default function Link({
+export default function Link<C extends ElementType = 'a'>({
   animated = false,
   color = 'blue',
-  component: Element = 'a',
+  component,
   disabled = false,
   endIcon,
   size = 'small',
@@ -50,7 +64,8 @@ export default function Link({
   className,
   children,
   ...props
-}: LinkProps) {
+}: LinkProps<C>) {
+  const Element: ElementType = component ?? 'a';
   const renderIcon = (icon: ReactNode) => (
     <span className="absolute inline-block transform rtl:[transform:rotateY(180deg)]">
       <i

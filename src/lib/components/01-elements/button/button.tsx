@@ -2,15 +2,16 @@
 import {
   AnchorHTMLAttributes,
   ButtonHTMLAttributes,
+  ComponentPropsWithoutRef,
   ElementType,
   ReactNode,
 } from 'react';
 import { cn } from '../../../utils/tailwind-merge';
 
-type DefaultProps = {
+type DefaultProps<C extends ElementType> = {
   animated?: boolean;
   color?: ButtonColorVariant;
-  component?: ElementType;
+  component?: C | ElementType;
   disabled?: boolean;
   endIcon?: ReactNode;
   size?: 'small' | 'medium' | 'large';
@@ -27,14 +28,22 @@ export type ButtonColorVariant =
   | 'white'
   | 'shiny';
 
-export type ButtonProps = DefaultProps &
+export type ButtonProps<C extends ElementType = 'a'> = DefaultProps<C> &
   (
     | (ButtonHTMLAttributes<HTMLButtonElement> & {
         as?: 'button';
       })
-    | (AnchorHTMLAttributes<HTMLAnchorElement> & {
-        as: 'link';
-      })
+    | (AnchorHTMLAttributes<HTMLAnchorElement> &
+        Partial<
+          Omit<
+            ComponentPropsWithoutRef<C>,
+            | keyof DefaultProps<C>
+            | keyof AnchorHTMLAttributes<HTMLAnchorElement>
+            | 'as'
+          >
+        > & {
+          as: 'link';
+        })
   );
 
 const sizeButtonSchema = {
@@ -72,10 +81,10 @@ const colorButtonSchema = {
   },
 };
 
-export default function Button({
+export default function Button<C extends ElementType = 'a'>({
   animated = false,
   color = 'navy',
-  component: Element = 'a',
+  component,
   disabled = false,
   endIcon,
   size = 'medium',
@@ -85,7 +94,8 @@ export default function Button({
   className,
   as,
   ...props
-}: ButtonProps) {
+}: ButtonProps<C>) {
+  let Element: ElementType = component ?? 'a';
   const renderIcon = (icon: ReactNode) => (
     <div
       className={cn(
